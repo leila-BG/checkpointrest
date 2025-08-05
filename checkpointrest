@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Checkpoint - Restaurant</title>
+  <!-- Aucun CSS (conforme à la demande) -->
+</head>
+<body>
+  <!-- En-tête -->
+  <header>
+    <h1>Checkpoint - Restaurant</h1>
+    <p>Accueil / Enregistrement des arrivées</p>
+  </header>
+
+  <!-- Navigation rapide (optionnelle) -->
+  <nav aria-label="Navigation principale">
+    <a href="#checkin">Enregistrer client</a> |
+    <a href="#liste">Liste des arrivées</a> |
+    <a href="#actions">Actions rapides</a>
+  </nav>
+
+  <main>
+    <!-- Formulaire d'enregistrement -->
+    <section id="checkin" aria-labelledby="checkin-title">
+      <h2 id="checkin-title">Enregistrer une arrivée</h2>
+      <form id="checkin-form">
+        <fieldset>
+          <legend>Informations client</legend>
+
+          <label for="nom">Nom complet :</label>
+          <input type="text" id="nom" name="nom" required>
+
+          <br>
+
+          <label for="telephone">Téléphone :</label>
+          <input type="tel" id="telephone" name="telephone" placeholder="+216..." >
+
+          <br>
+
+          <label for="taille-groupe">Taille du groupe :</label>
+          <input type="number" id="taille-groupe" name="taille-groupe" min="1" value="1">
+
+          <br>
+
+          <label for="reservation">Numéro réservation (si existante) :</label>
+          <input type="text" id="reservation" name="reservation">
+
+          <br>
+
+          <label for="table">Table attribuée :</label>
+          <input type="text" id="table" name="table" placeholder="Ex: 12 / terrasse">
+
+          <br>
+
+          <label for="notes">Notes (allergies, préférences) :</label>
+          <input type="text" id="notes" name="notes">
+
+          <br><br>
+
+          <button type="submit">Enregistrer l'arrivée</button>
+          <button type="reset">Réinitialiser</button>
+        </fieldset>
+      </form>
+      <p id="form-message" aria-live="polite"></p>
+    </section>
+
+    <!-- Liste des arrivées -->
+    <section id="liste" aria-labelledby="liste-title">
+      <h2 id="liste-title">Liste des arrivées</h2>
+      <table id="arrivees-table" border="1" summary="Tableau des clients enregistrés">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Nom</th>
+            <th>Téléphone</th>
+            <th>Groupe</th>
+            <th>Réservation</th>
+            <th>Table</th>
+            <th>Notes</th>
+            <th>Heure</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- Exemples / lignes initiales -->
+          <tr>
+            <td>1</td>
+            <td>Jean Dupont</td>
+            <td>+216 98 765 432</td>
+            <td>2</td>
+            <td>R-1234</td>
+            <td>12</td>
+            <td>Aucune</td>
+            <td>14:00</td>
+            <td><button class="btn-checkin">Arrivé</button> <button class="btn-delete">Suppr</button></td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- Actions rapides -->
+    <section id="actions" aria-labelledby="actions-title">
+      <h2 id="actions-title">Actions rapides (pour le staff)</h2>
+
+      <button id="export-csv">Exporter en CSV</button>
+      <button id="vider-liste">Vider la liste</button>
+
+      <p id="action-message" aria-live="polite"></p>
+    </section>
+  </main>
+
+  <footer>
+    <small>Checkpoint - Restaurant · Interface basique (HTML seule, sans CSS)</small>
+  </footer>
+
+  <!-- Petit script pour rendre la page fonctionnelle (facultatif mais utile) -->
+  <script>
+    (function(){
+      let nextId = 2; // ID initial (1 déjà dans la table d'exemple)
+      const form = document.getElementById('checkin-form');
+      const tableBody = document.querySelector('#arrivees-table tbody');
+      const formMessage = document.getElementById('form-message');
+      const actionMessage = document.getElementById('action-message');
+
+      // Ajouter ligne au tableau
+      function ajouterLigne(data) {
+        const tr = document.createElement('tr');
+
+        const heure = new Date();
+        const heureStr = heure.getHours().toString().padStart(2,'0') + ':' + heure.getMinutes().toString().padStart(2,'0');
+
+        tr.innerHTML = 
+          '<td>' + nextId++ + '</td>' +
+          '<td>' + escapeHtml(data.nom) + '</td>' +
+          '<td>' + escapeHtml(data.telephone) + '</td>' +
+          '<td>' + escapeHtml(data.taille) + '</td>' +
+          '<td>' + escapeHtml(data.reservation) + '</td>' +
+          '<td>' + escapeHtml(data.table) + '</td>' +
+          '<td>' + escapeHtml(data.notes) + '</td>' +
+          '<td>' + heureStr + '</td>' +
+          '<td><button class="btn-checkin">Arrivé</button> <button class="btn-delete">Suppr</button></td>';
+
+        tableBody.appendChild(tr);
+      }
+
+      // Protection basique contre injection HTML
+      function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // Gestion du submit du formulaire
+      form.addEventListener('submit', function(e){
+        e.preventDefault();
+        const data = {
+          nom: document.getElementById('nom').value.trim(),
+          telephone: document.getElementById('telephone').value.trim(),
+          taille: document.getElementById('taille-groupe').value,
+          reservation: document.getElementById('reservation').value.trim(),
+          table: document.getElementById('table').value.trim(),
+          notes: document.getElementById('notes').value.trim()
+        };
+
+        if (!data.nom) {
+          formMessage.textContent = 'Le nom est requis.';
+          return;
+        }
+
+        ajouterLigne(data);
+        formMessage.
